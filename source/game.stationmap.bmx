@@ -22,6 +22,7 @@ Import "game.publicimage.bmx"
 Import "game.pressuregroup.bmx"
 Import "basefunctions.bmx"
 Import "common.misc.numericpairinterpolator.bmx"
+Import "game.worldlock.bmx"
 Import "game.gameeventkeys.bmx"
 Import "game.world.worldtime.bmx"
 Import "game.stationmap.densitydata.bmx"
@@ -2762,7 +2763,9 @@ Type TStationMap Extends TOwnedGameObject {_exposeToLua="selected"}
 
 	Method _GetAllAntennasLayer:TStationMapAntennaLayer()
 		If Not _antennasLayer
-			If CurrentThread() <> MainThread()
+			'an AI thread holding the game data lock may build it (the
+			'main thread waits for the AIs then)
+			If CurrentThread() <> MainThread() And Not TWorldLock.HeldByCurrentThread()
 				throw "TStationMap._GetAllAntennasLayer: cache was not initialized by the main thread"
 			Else
 				Local mapInfo:TStationMapInfo = GetStationMapCollection().mapInfo
