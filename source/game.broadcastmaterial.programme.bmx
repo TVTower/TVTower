@@ -442,8 +442,10 @@ Type TProgramme Extends TBroadcastMaterialDefaultImpl {_exposeToLua="selected"}
 		Local audienceMod:SAudience = New SAudience(1, 1)
 
 		If definitions.length > 0
+			'sum up first (start with 0, not with the neutral 1.0)
+			audienceMod = New SAudience(0, 0)
 			For Local definition:TMovieFlagDefinition = EachIn definitions
-				audienceMod.Multiply( GetFlagTargetGroupMod(definition) )
+				audienceMod.Add( GetFlagTargetGroupMod(definition) )
 			Next
 			audienceMod.Divide(definitions.length)
 
