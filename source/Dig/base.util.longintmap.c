@@ -66,7 +66,7 @@ int bmx_map_longintmap_contains(BBLONG key, struct avl_root * root) {
 	}
 }
 
-BBObject * bmx_map_longintmap_valueforkey(BBLONG key, struct avl_root * root) {
+int bmx_map_longintmap_valueforkey(BBLONG key, struct avl_root * root) {
 	struct longintmap_node node;
 	node.key = key;
 	
