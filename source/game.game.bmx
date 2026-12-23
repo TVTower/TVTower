@@ -1698,45 +1698,13 @@ endrem
 		'TODO: still enqueued events for paused AIs ... what to do with them?
 		'for now we ignore queued events if ais is paused ..
 		If not GetGame().IsPaused() and TAIBase.airunning
-			local allDone:Int
-			Local t:Int = Millisecs()
-			Repeat
-				allDone = True
-				For Local player:TPlayer = EachIn GetPlayerCollection().players
-					If player.isLocalAI()
-						if player.PlayerAI.GetNextEventCount() > 0
-							print "waiting for player: " + player.playerID +"  events:"  + player.PlayerAI.GetNextEventCount() + "   " + GetWorldTime().GetFormattedGameDate()
-							'LockMutex(player.PlayerAI._eventQueueMutex)
-							'for local ev:TAIEvent = EachIn player.PlayerAI.eventQueue
-							'	print " - event.id="+ev.id + "  " + ev.GetName()
-							'Next
-							'UnlockMutex(player.PlayerAI._eventQueueMutex)
-
-							allDone = False
-						endif
-					EndIf
-				Next
-				if Millisecs() - t > 5000
-					For Local player:TPlayer = EachIn GetPlayerCollection().players
-						If player.isLocalAI() 
-							if player.PlayerAI.GetNextEventCount() > 0
-								print "AI " + player.playerID + " stalled."
-								print "--------------------------------------------"
-								DebugStop
-							endif
-						endif
-					Next
-					'end application for now
-					'Notify("AI stalled ... something is wrong! Exiting application.")
-					'end
-					
-					'inform save process of fail state
-					triggerEvent.SetVeto(True)
-					triggerEvent.GetData().AddString("vetoReason", "AI did not react quick enough.")
-					Return False
-				endif
-				If not allDone then delay(100)
-			Until allDone
+			'(waits without the game data lock, so the AI threads can work)
+			If Not TAiBase.WaitForIdle(5000)
+				'inform save process of fail state
+				triggerEvent.SetVeto(True)
+				triggerEvent.GetData().AddString("vetoReason", "AI did not react quick enough.")
+				Return False
+			EndIf
 		EndIf
 		
 		'inform player AI that we are saving now

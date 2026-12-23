@@ -5520,21 +5520,8 @@ Type GameEvents
 		If Not GetGame().isGameLeader() Then Return False
 
 		'wait for all to have nothing to do
-		If TAIBase.airunning and GameRules.devConfig.GetBool("DEV_SYNC_AI_ON_TIME")	
-			Local allReady:Int
-			Repeat
-				allReady = True
-				For Local player:TPLayer = EachIn GetPlayerCollection().players
-					If player.isLocalAI() and player.playerAI.GetNextEventCount() > 0
-						'print "SYNCWAIT. RTSEC. P" + player.playerID +"  EventQueue: "  + player.PlayerAI.GetNextEventCount() + " (sync=" + player.playerAI.GetNextToSynchronizeEventCount() + ")   Events: last=" + player.playerAI.GetLastEventID() + "/" + TAIEvent.GetNameByID(player.playerAI.GetLastEventID())+"/"+player.playerAI.GetLastEventTime()+"ms  curr=" + player.playerAI.GetCurrentEventID() + "/" + TAIEvent.GetNameByID(player.playerAI.GetCurrentEventID())+"/"+player.playerAI.GetCurrentEventTime()+"ms" + "  next=" + player.playerAI.GetNextEventID() + "/" + TAIEvent.GetNameByID(player.playerAI.GetNextEventID()) + "   " + GetWorldTime().GetFormattedGameDate()
-
-						allReady = False
-						exit
-					EndIf
-				Next
-				'if not allReady then Delay(1)
-			Until allReady
-		EndIf
+		'(an AI still handling its last event counts too)
+		If GameRules.devConfig.GetBool("DEV_SYNC_AI_ON_TIME") Then TAiBase.WaitForIdle()
 
 		'real time when event is created
 		Local realTime:Long = Time.GetTimeGone()
@@ -5612,21 +5599,8 @@ endrem
 		If Not GetGame().isGameLeader() Then Return False
 
 		'wait for all to have nothing to do
-		If TAIBase.airunning and GameRules.devConfig.GetBool("DEV_SYNC_AI_ON_TIME")	
-			Local allReady:Int
-			Repeat
-				allReady = True
-				For Local player:TPLayer = EachIn GetPlayerCollection().players
-					If player.isLocalAI() and player.playerAI.GetNextEventCount() > 0
-						'print "SYNCWAIT. MIN. P" + player.playerID +"  EventQueue: "  + player.PlayerAI.GetNextEventCount() + " (sync=" + player.playerAI.GetNextToSynchronizeEventCount() + ")   Events: last=" + player.playerAI.GetLastEventID() + "/" + TAIEvent.GetNameByID(player.playerAI.GetLastEventID())+"/"+player.playerAI.GetLastEventTime()+"ms  curr=" + player.playerAI.GetCurrentEventID() + "/" + TAIEvent.GetNameByID(player.playerAI.GetCurrentEventID())+"/"+player.playerAI.GetCurrentEventTime()+"ms" + "  next=" + player.playerAI.GetNextEventID() + "/" + TAIEvent.GetNameByID(player.playerAI.GetNextEventID()) + "   " + GetWorldTime().GetFormattedGameDate()
-
-						allReady = False
-						exit
-					EndIf
-				Next
-'				if not allReady then Delay(1)
-			Until allReady
-		EndIf
+		'(an AI still handling its last event counts too)
+		If GameRules.devConfig.GetBool("DEV_SYNC_AI_ON_TIME") Then TAiBase.WaitForIdle()
 
 
 		'real time when event is created
@@ -7876,6 +7850,9 @@ endif
 
 	'c) everything loaded - normal game loop
 TProfiler.Enter("GameLoop")
+	'the main thread holds the game data lock; AI threads handle their
+	'events only while it waits for them (TAiBase.WaitForIdle)
+	TWorldLock.Enter()
 	StartApp()
 
 	Repeat
@@ -7935,6 +7912,9 @@ TProfiler.Enter("GameLoop")
 'TProfiler.Enter("EventManager")
 		EventManager.update()
 'TProfiler.Leave("EventManager")
+		'let the AIs handle the events of this loop (game and AI never
+		'change game data at the same time)
+		TAiBase.WaitForIdle()
 		'If RandRange(0,20) = 20 Then GCCollect()
 	Until TApp.ExitApp 
 TProfiler.Leave("GameLoop")

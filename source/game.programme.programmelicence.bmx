@@ -17,6 +17,7 @@ Import "game.broadcast.broadcaststatistic.bmx"
 Import "basefunctions.bmx" 'CreateEmptyImage()
 'to access datasheet-functions
 Import "common.misc.datasheet.bmx"
+Import "game.worldlock.bmx"
 
 
 
@@ -462,7 +463,9 @@ Type TProgrammeLicenceCollection
 			'was not properly initialized
 			'TODO overhaul: suggestion - initialize Underscore-Caches on loading the game
 			'so the AI-Threads will not be the first to try to access them
-			If CurrentThread() <> MainThread()
+			'(an AI thread holding the game data lock may build it: the
+			'main thread waits for the AIs then)
+			If CurrentThread() <> MainThread() And Not TWorldLock.HeldByCurrentThread()
 				Local logged:Int = False
 				Repeat
 					Delay(1)
