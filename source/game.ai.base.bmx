@@ -80,6 +80,7 @@ endrem
 		currentEventID = event.id
 		currentEventStart = Millisecs()
 
+		Try
 		Select event.id
 			case TAIEvent.OnMinute
 				CallLuaFunction("OnMinute", event.data)
@@ -154,6 +155,12 @@ endrem
 			default
 				print "Unhandled AIEvent: " + event.id
 		End Select
+		'an exception left uncaught here ends the game from the AI thread:
+		'the exit then closes the window outside of the main thread and can
+		'hang. So log it and go on with the next event.
+		Catch ex:Object
+			TLogger.Log("TAiBase #" + playerID, "Exception in AI event " + event.id + " (" + TAIEvent.GetNameByID(event.id) + "): " + ex.ToString(), LOG_ERROR)
+		End Try
 
 		lastEventID = currentEventID
 		lastEventTime = Millisecs() - currentEventStart
